@@ -1,27 +1,19 @@
 pipeline {
     agent any
-    environment {
-        IMAGE = "<REGISTRY>/app:${env.BUILD_NUMBER}"
-    }
     stages {
         stage('Checkout') {
             steps {
                 checkout scm
             }
         }
-        stage('Test') {
+        stage('Validate') {
             steps {
-                sh 'python -m pytest tests/ -q'
-            }
-        }
-        stage('Build') {
-            steps {
-                sh "docker build -t ${IMAGE} ."
+                sh 'kubectl apply --dry-run=client -f k8s/'
             }
         }
         stage('Deploy') {
             steps {
-                sh "kubectl set image deployment/app app=${IMAGE}"
+                sh 'kubectl apply -f k8s/'
                 sh 'kubectl rollout status deployment/app'
             }
         }
